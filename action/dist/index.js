@@ -36878,315 +36878,6 @@ function getOctokit(token, options, ...additionalPlugins) {
     return new GitHubWithPlugins(getOctokitOptions(token, options));
 }
 //# sourceMappingURL=github.js.map
-;// CONCATENATED MODULE: ../core/dist/chunk-s5rbp00z.js
-// src/client/errors.ts
-class WorkforceError2 extends Error {
-  kind;
-  constructor(kind, message, options) {
-    super(message, options);
-    this.name = new.target.name;
-    this.kind = kind;
-  }
-}
-
-class chunk_s5rbp00z_AuthError2 extends WorkforceError2 {
-  constructor(message, options) {
-    super("auth", message, options);
-  }
-}
-
-class chunk_s5rbp00z_ApiError2 extends WorkforceError2 {
-  status;
-  errors;
-  constructor(message, status, errors = [], options) {
-    super("api", message, options);
-    this.status = status;
-    this.errors = errors;
-  }
-  hasCode(code) {
-    return this.errors.some((e) => e.code === code);
-  }
-}
-
-class LimitError2 extends WorkforceError2 {
-  retryAfterMs;
-  constructor(message, retryAfterMs = null, options) {
-    super("limit", message, options);
-    this.retryAfterMs = retryAfterMs;
-  }
-}
-
-class chunk_s5rbp00z_NotFoundError2 extends WorkforceError2 {
-  constructor(message, options) {
-    super("not-found", message, options);
-  }
-}
-
-class CapabilityError2 extends WorkforceError2 {
-  plane;
-  capability;
-  constructor(plane, capability, reason, options) {
-    super("capability", `${plane} does not support ${capability}: ${reason}`, options);
-    this.plane = plane;
-    this.capability = capability;
-  }
-}
-
-class chunk_s5rbp00z_UsageError2 extends WorkforceError2 {
-  constructor(message, options) {
-    super("usage", message, options);
-  }
-}
-
-class chunk_s5rbp00z_TransportError2 extends WorkforceError2 {
-  constructor(message, options) {
-    super("transport", message, options);
-  }
-}
-
-
-
-//# debugId=F4ED6079AE8583D664756E2164756E21
-//# sourceMappingURL=chunk-s5rbp00z.js.map
-
-;// CONCATENATED MODULE: ../core/dist/chunk-1zde8ahs.js
-
-
-
-// src/worker/bindings.ts
-var OPAQUE_BINDING_TYPES2 = new Set([
-  "secret_text",
-  "secrets_store_secret"
-]);
-function isOpaque2(binding) {
-  if (!OPAQUE_BINDING_TYPES2.has(binding.type))
-    return false;
-  if (binding.type === "secret_text")
-    return typeof binding.text !== "string" || binding.text === "";
-  return false;
-}
-var REQUIRED = {
-  analytics_engine: ["dataset"],
-  d1: ["id"],
-  data_blob: ["part"],
-  dispatch_namespace: ["namespace"],
-  durable_object_namespace: ["class_name"],
-  hyperdrive: ["id"],
-  json: ["json"],
-  kv_namespace: ["namespace_id"],
-  mtls_certificate: ["certificate_id"],
-  pipelines: ["pipeline"],
-  plain_text: ["text"],
-  queue: ["queue_name"],
-  r2_bucket: ["bucket_name"],
-  ratelimit: ["namespace_id", "simple"],
-  secret_text: ["text"],
-  secrets_store_secret: ["store_id", "secret_name"],
-  service: ["service"],
-  text_blob: ["part"],
-  vectorize: ["index_name"],
-  wasm_module: ["part"],
-  workflow: ["workflow_name", "class_name"]
-};
-function assertBinding2(binding) {
-  if (typeof binding.name !== "string" || binding.name === "") {
-    throw new chunk_s5rbp00z_UsageError2(`a ${binding.type} binding has no name`);
-  }
-  for (const field of REQUIRED[binding.type] ?? []) {
-    if (binding[field] === undefined) {
-      throw new chunk_s5rbp00z_UsageError2(`the ${binding.type} binding ${binding.name} needs ${field}`);
-    }
-  }
-}
-function assertBindings2(bindings) {
-  const seen = new Set;
-  for (const binding of bindings) {
-    assertBinding2(binding);
-    if (seen.has(binding.name)) {
-      throw new chunk_s5rbp00z_UsageError2(`two bindings are both named ${binding.name}`);
-    }
-    seen.add(binding.name);
-  }
-}
-function inherit2(name, oldName) {
-  return oldName === undefined ? { type: "inherit", name } : { type: "inherit", name, old_name: oldName };
-}
-function sameBinding(a, b) {
-  if (a.type !== b.type)
-    return false;
-  return JSON.stringify(sortedEntries(a)) === JSON.stringify(sortedEntries(b));
-}
-function sortedEntries(value) {
-  return Object.entries(value).sort(([x], [y]) => x.localeCompare(y));
-}
-function diffBindings2(before, after) {
-  const byName = new Map(before.map((b) => [b.name, b]));
-  const diff = { added: [], changed: [], removed: [], opaque: [] };
-  for (const next of after) {
-    const previous = byName.get(next.name);
-    if (previous === undefined) {
-      diff.added.push(next);
-      continue;
-    }
-    byName.delete(next.name);
-    if (isOpaque2(previous) || isOpaque2(next)) {
-      diff.opaque.push(next.name);
-      continue;
-    }
-    if (!sameBinding(previous, next))
-      diff.changed.push({ before: previous, after: next });
-  }
-  for (const remaining of byName.values())
-    diff.removed.push(remaining);
-  return diff;
-}
-function patchBindings2(current, changes) {
-  assertBindings2(changes);
-  const changed = new Map(changes.map((b) => [b.name, b]));
-  const out = [];
-  for (const existing of current) {
-    const replacement = changed.get(existing.name);
-    if (replacement !== undefined) {
-      out.push(replacement);
-      changed.delete(existing.name);
-    } else {
-      out.push(inherit2(existing.name));
-    }
-  }
-  for (const added of changed.values())
-    out.push(added);
-  assertBindings2(out);
-  return out;
-}
-
-// src/revisions/diff.ts
-var TEXT = /^[\s\S]*$/;
-function isTextual2(bytes) {
-  const sample = bytes.subarray(0, 8000);
-  for (const byte of sample) {
-    if (byte === 0)
-      return false;
-  }
-  return TEXT.test("");
-}
-function sameBytes(a, b) {
-  if (a.byteLength !== b.byteLength)
-    return false;
-  for (let at = 0;at < a.byteLength; at += 1)
-    if (a[at] !== b[at])
-      return false;
-  return true;
-}
-function diffLines2(before, after) {
-  const a = before.split(`
-`);
-  const b = after.split(`
-`);
-  const lengths = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
-  for (let i = a.length - 1;i >= 0; i -= 1) {
-    for (let j = b.length - 1;j >= 0; j -= 1) {
-      const row = lengths[i];
-      const next = lengths[i + 1];
-      row[j] = a[i] === b[j] ? next[j + 1] + 1 : Math.max(next[j], row[j + 1]);
-    }
-  }
-  const out = [];
-  let i = 0;
-  let j = 0;
-  while (i < a.length && j < b.length) {
-    if (a[i] === b[j]) {
-      out.push({ kind: "context", text: a[i] });
-      i += 1;
-      j += 1;
-      continue;
-    }
-    const down = lengths[i + 1][j];
-    const right = lengths[i][j + 1];
-    if (down >= right) {
-      out.push({ kind: "remove", text: a[i] });
-      i += 1;
-    } else {
-      out.push({ kind: "add", text: b[j] });
-      j += 1;
-    }
-  }
-  while (i < a.length) {
-    out.push({ kind: "remove", text: a[i] });
-    i += 1;
-  }
-  while (j < b.length) {
-    out.push({ kind: "add", text: b[j] });
-    j += 1;
-  }
-  return out;
-}
-function diffModules2(before, after) {
-  const paths = [...new Set([...before.keys(), ...after.keys()])].sort();
-  return paths.map((path) => {
-    const a = before.get(path);
-    const b = after.get(path);
-    if (a === undefined) {
-      return { path, change: "added", beforeBytes: null, afterBytes: b?.byteLength ?? 0 };
-    }
-    if (b === undefined) {
-      return { path, change: "removed", beforeBytes: a.byteLength, afterBytes: null };
-    }
-    if (sameBytes(a, b)) {
-      return {
-        path,
-        change: "unchanged",
-        beforeBytes: a.byteLength,
-        afterBytes: b.byteLength
-      };
-    }
-    const diff = {
-      path,
-      change: "changed",
-      beforeBytes: a.byteLength,
-      afterBytes: b.byteLength
-    };
-    if (isTextual2(a) && isTextual2(b))
-      diff.lines = diffLines2(toUtf82(a), toUtf82(b));
-    return diff;
-  });
-}
-function setDiff(before, after) {
-  const had = new Set(before);
-  const has = new Set(after);
-  return {
-    added: after.filter((v) => !had.has(v)).sort(),
-    removed: before.filter((v) => !has.has(v)).sort()
-  };
-}
-function diffWorkers2(before, after) {
-  const missing = before.modules === null && after.modules === null ? "both" : before.modules === null ? "before" : after.modules === null ? "after" : null;
-  return {
-    files: before.modules !== null && after.modules !== null ? diffModules2(before.modules, after.modules) : [],
-    bindings: diffBindings2(before.bindings, after.bindings),
-    compatibilityDate: before.compatibilityDate === after.compatibilityDate ? null : { before: before.compatibilityDate, after: after.compatibilityDate },
-    compatibilityFlags: setDiff(before.compatibilityFlags, after.compatibilityFlags),
-    tags: setDiff(before.tags, after.tags),
-    secretNames: setDiff(before.secretNames, after.secretNames),
-    contentUnavailable: missing
-  };
-}
-function hasChanges2(diff) {
-  if (diff.files.some((f) => f.change !== "unchanged"))
-    return true;
-  if (diff.bindings.added.length + diff.bindings.changed.length + diff.bindings.removed.length > 0) {
-    return true;
-  }
-  if (diff.compatibilityDate !== null)
-    return true;
-  const lists = [diff.compatibilityFlags, diff.tags, diff.secretNames];
-  return lists.some((l) => l.added.length + l.removed.length > 0);
-}
-
-
-
-//# debugId=39F4A42EB668FF9264756E2164756E21
-//# sourceMappingURL=chunk-1zde8ahs.js.map
-
 ;// CONCATENATED MODULE: ../core/dist/chunk-7pjth1pj.js
 
 
@@ -37582,6 +37273,77 @@ async function fromAssets2(binding, manifestPath, options = {}) {
 //# debugId=DAC1BCFAD7A1C30964756E2164756E21
 //# sourceMappingURL=chunk-7pjth1pj.js.map
 
+;// CONCATENATED MODULE: ../core/dist/chunk-s5rbp00z.js
+// src/client/errors.ts
+class WorkforceError2 extends Error {
+  kind;
+  constructor(kind, message, options) {
+    super(message, options);
+    this.name = new.target.name;
+    this.kind = kind;
+  }
+}
+
+class chunk_s5rbp00z_AuthError2 extends WorkforceError2 {
+  constructor(message, options) {
+    super("auth", message, options);
+  }
+}
+
+class chunk_s5rbp00z_ApiError2 extends WorkforceError2 {
+  status;
+  errors;
+  constructor(message, status, errors = [], options) {
+    super("api", message, options);
+    this.status = status;
+    this.errors = errors;
+  }
+  hasCode(code) {
+    return this.errors.some((e) => e.code === code);
+  }
+}
+
+class LimitError2 extends WorkforceError2 {
+  retryAfterMs;
+  constructor(message, retryAfterMs = null, options) {
+    super("limit", message, options);
+    this.retryAfterMs = retryAfterMs;
+  }
+}
+
+class chunk_s5rbp00z_NotFoundError2 extends WorkforceError2 {
+  constructor(message, options) {
+    super("not-found", message, options);
+  }
+}
+
+class CapabilityError2 extends WorkforceError2 {
+  plane;
+  capability;
+  constructor(plane, capability, reason, options) {
+    super("capability", `${plane} does not support ${capability}: ${reason}`, options);
+    this.plane = plane;
+    this.capability = capability;
+  }
+}
+
+class chunk_s5rbp00z_UsageError2 extends WorkforceError2 {
+  constructor(message, options) {
+    super("usage", message, options);
+  }
+}
+
+class chunk_s5rbp00z_TransportError2 extends WorkforceError2 {
+  constructor(message, options) {
+    super("transport", message, options);
+  }
+}
+
+
+
+//# debugId=F4ED6079AE8583D664756E2164756E21
+//# sourceMappingURL=chunk-s5rbp00z.js.map
+
 ;// CONCATENATED MODULE: ../core/dist/index.js
 
 
@@ -37753,6 +37515,113 @@ async function collect(client, path, options = {}) {
   return out;
 }
 
+// src/worker/bindings.ts
+var OPAQUE_BINDING_TYPES = new Set([
+  "secret_text",
+  "secrets_store_secret"
+]);
+function isOpaque(binding) {
+  if (!OPAQUE_BINDING_TYPES.has(binding.type))
+    return false;
+  if (binding.type === "secret_text")
+    return typeof binding.text !== "string" || binding.text === "";
+  return false;
+}
+var REQUIRED = {
+  analytics_engine: ["dataset"],
+  artifacts: ["namespace"],
+  d1: ["id"],
+  data_blob: ["part"],
+  dispatch_namespace: ["namespace"],
+  durable_object_namespace: ["class_name"],
+  hyperdrive: ["id"],
+  json: ["json"],
+  kv_namespace: ["namespace_id"],
+  mtls_certificate: ["certificate_id"],
+  pipelines: ["pipeline"],
+  plain_text: ["text"],
+  queue: ["queue_name"],
+  r2_bucket: ["bucket_name"],
+  ratelimit: ["namespace_id", "simple"],
+  secret_text: ["text"],
+  secrets_store_secret: ["store_id", "secret_name"],
+  service: ["service"],
+  text_blob: ["part"],
+  vectorize: ["index_name"],
+  wasm_module: ["part"],
+  workflow: ["workflow_name", "class_name"]
+};
+function assertBinding(binding) {
+  if (typeof binding.name !== "string" || binding.name === "") {
+    throw new chunk_s5rbp00z_UsageError2(`a ${binding.type} binding has no name`);
+  }
+  for (const field of REQUIRED[binding.type] ?? []) {
+    if (binding[field] === undefined) {
+      throw new chunk_s5rbp00z_UsageError2(`the ${binding.type} binding ${binding.name} needs ${field}`);
+    }
+  }
+}
+function assertBindings(bindings) {
+  const seen = new Set;
+  for (const binding of bindings) {
+    assertBinding(binding);
+    if (seen.has(binding.name)) {
+      throw new chunk_s5rbp00z_UsageError2(`two bindings are both named ${binding.name}`);
+    }
+    seen.add(binding.name);
+  }
+}
+function inherit(name, oldName) {
+  return oldName === undefined ? { type: "inherit", name } : { type: "inherit", name, old_name: oldName };
+}
+function sameBinding(a, b) {
+  if (a.type !== b.type)
+    return false;
+  return JSON.stringify(sortedEntries(a)) === JSON.stringify(sortedEntries(b));
+}
+function sortedEntries(value) {
+  return Object.entries(value).sort(([x], [y]) => x.localeCompare(y));
+}
+function diffBindings(before, after) {
+  const byName = new Map(before.map((b) => [b.name, b]));
+  const diff = { added: [], changed: [], removed: [], opaque: [] };
+  for (const next of after) {
+    const previous = byName.get(next.name);
+    if (previous === undefined) {
+      diff.added.push(next);
+      continue;
+    }
+    byName.delete(next.name);
+    if (isOpaque(previous) || isOpaque(next)) {
+      diff.opaque.push(next.name);
+      continue;
+    }
+    if (!sameBinding(previous, next))
+      diff.changed.push({ before: previous, after: next });
+  }
+  for (const remaining of byName.values())
+    diff.removed.push(remaining);
+  return diff;
+}
+function patchBindings(current, changes) {
+  assertBindings(changes);
+  const changed = new Map(changes.map((b) => [b.name, b]));
+  const out = [];
+  for (const existing of current) {
+    const replacement = changed.get(existing.name);
+    if (replacement !== undefined) {
+      out.push(replacement);
+      changed.delete(existing.name);
+    } else {
+      out.push(inherit(existing.name));
+    }
+  }
+  for (const added of changed.values())
+    out.push(added);
+  assertBindings(out);
+  return out;
+}
+
 // src/worker/upload.ts
 var METADATA_PART = "metadata";
 function inferMain(source) {
@@ -37774,7 +37643,7 @@ function assertMetadata(metadata) {
     throw new chunk_s5rbp00z_UsageError2("exports and migrations cannot both be set; a Worker deployed with exports keeps using exports");
   }
   if (metadata.bindings !== undefined)
-    assertBindings2(metadata.bindings);
+    assertBindings(metadata.bindings);
   if (metadata.compatibility_date !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(metadata.compatibility_date)) {
     throw new chunk_s5rbp00z_UsageError2(`compatibility_date must be YYYY-MM-DD, not ${metadata.compatibility_date}`);
   }
@@ -38029,7 +37898,7 @@ class WorkerHandle {
     const current = await this.plane.settings(this.name);
     return this.plane.patchSettings(this.name, {
       ...changes,
-      bindings: patchBindings2(current.bindings, changes.bindings)
+      bindings: patchBindings(current.bindings, changes.bindings)
     });
   }
   async replaceBindings(bindings) {
@@ -40049,6 +39918,76 @@ async function prune(store, worker, options = {}) {
     framesKept: keptFrames.size
   };
 }
+// src/revisions/diff.ts
+function sameBytes(a, b) {
+  if (a.byteLength !== b.byteLength)
+    return false;
+  for (let at = 0;at < a.byteLength; at += 1)
+    if (a[at] !== b[at])
+      return false;
+  return true;
+}
+function diffModules(before, after) {
+  const paths = [...new Set([...before.keys(), ...after.keys()])].sort();
+  return paths.map((path) => {
+    const a = before.get(path);
+    const b = after.get(path);
+    if (a === undefined) {
+      return { path, change: "added", beforeBytes: null, afterBytes: b?.byteLength ?? 0 };
+    }
+    if (b === undefined) {
+      return { path, change: "removed", beforeBytes: a.byteLength, afterBytes: null };
+    }
+    if (sameBytes(a, b)) {
+      return {
+        path,
+        change: "unchanged",
+        beforeBytes: a.byteLength,
+        afterBytes: b.byteLength
+      };
+    }
+    const diff = {
+      path,
+      change: "changed",
+      beforeBytes: a.byteLength,
+      afterBytes: b.byteLength
+    };
+    if (isTextual2(a) && isTextual2(b))
+      diff.lines = diffLines2(toUtf82(a), toUtf82(b));
+    return diff;
+  });
+}
+function setDiff(before, after) {
+  const had = new Set(before);
+  const has = new Set(after);
+  return {
+    added: after.filter((v) => !had.has(v)).sort(),
+    removed: before.filter((v) => !has.has(v)).sort()
+  };
+}
+function diffWorkers(before, after) {
+  const missing = before.modules === null && after.modules === null ? "both" : before.modules === null ? "before" : after.modules === null ? "after" : null;
+  return {
+    files: before.modules !== null && after.modules !== null ? diffModules(before.modules, after.modules) : [],
+    bindings: diffBindings(before.bindings, after.bindings),
+    compatibilityDate: before.compatibilityDate === after.compatibilityDate ? null : { before: before.compatibilityDate, after: after.compatibilityDate },
+    compatibilityFlags: setDiff(before.compatibilityFlags, after.compatibilityFlags),
+    tags: setDiff(before.tags, after.tags),
+    secretNames: setDiff(before.secretNames, after.secretNames),
+    contentUnavailable: missing
+  };
+}
+function hasChanges(diff) {
+  if (diff.files.some((f) => f.change !== "unchanged"))
+    return true;
+  if (diff.bindings.added.length + diff.bindings.changed.length + diff.bindings.removed.length > 0) {
+    return true;
+  }
+  if (diff.compatibilityDate !== null)
+    return true;
+  const lists = [diff.compatibilityFlags, diff.tags, diff.secretNames];
+  return lists.some((l) => l.added.length + l.removed.length > 0);
+}
 // src/revisions/revert.ts
 async function planRevert(store, worker, revisionId, options = {}) {
   const revision = await store.get(worker, revisionId);
@@ -40241,7 +40180,7 @@ function workforce(options) {
 }
 
 
-//# debugId=767BBA60F988CC3464756E2164756E21
+//# debugId=59942DE0E9ED131964756E2164756E21
 //# sourceMappingURL=index.js.map
 
 ;// CONCATENATED MODULE: external "node:fs/promises"
@@ -40623,7 +40562,7 @@ function translateConfig(text, configPath) {
                 throw new Error(`${key} is not a key a preview supports; refusing rather than dropping its binding`);
         }
     }
-    assertBindings2(config.bindings);
+    assertBindings(config.bindings);
     return config;
 }
 /**
@@ -40674,7 +40613,7 @@ async function deployPreview(input) {
     ];
     if (input.assets)
         bindings.push({ type: 'assets', name: input.assets.binding });
-    assertBindings2(bindings);
+    assertBindings(bindings);
     // the completion token goes into the script upload, so the assets are synced first
     const assetsToken = input.assets
         ? (await worker.assets.sync(input.assets.tree)).completionToken
