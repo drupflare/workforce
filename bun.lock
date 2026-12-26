@@ -37,7 +37,7 @@
       },
       "devDependencies": {
         "@cloudflare/workers-types": "^5.20260811.1",
-        "@drupflare/untarl": "^0.1.0",
+        "@drupflare/untarl": "^0.2.0",
         "@types/bun": "^1.3.14",
         "@types/node": "^26.0.0",
         "@vitest/coverage-v8": "^4.1.0",
@@ -93,7 +93,7 @@
 
     "@cspotcode/source-map-support": ["@cspotcode/source-map-support@0.8.1", "", { "dependencies": { "@jridgewell/trace-mapping": "0.3.9" } }, "sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw=="],
 
-    "@drupflare/untarl": ["@drupflare/untarl@0.1.0", "", {}, "sha512-FMabw/DeeM1WGmeF7kV0liY4N1nD0Itc/wIST8VMR3yQZpfyJCG94rB/Jchb42DTKAMs+7asN04085CH8ke7YQ=="],
+    "@drupflare/untarl": ["@drupflare/untarl@0.2.0", "", {}, "sha512-ha6gHQMfhZl8kxvrWeIiGtBq17wG61QOTZlNPypLTMc4/11exQyxFvrtjfKtTT13NzBaWqrKXfs8MNryFpQ9jg=="],
 
     "@drupflare/workforce": ["@drupflare/workforce@workspace:core"],
 
