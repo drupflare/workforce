@@ -61,7 +61,7 @@
 	},
 	"devDependencies": {
 		"@cloudflare/workers-types": "^5.20260811.1",
-		"@drupflare/untarl": "^0.1.0",
+		"@drupflare/untarl": "^0.2.0",
 		"@types/bun": "^1.3.14",
 		"@types/node": "^26.0.0",
 		"@vitest/coverage-v8": "^4.1.0",
