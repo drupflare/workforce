@@ -9,7 +9,9 @@
 
 import { diff3Merge } from 'node-diff3';
 import { fromUtf8, toUtf8, type ModuleSet } from '../source.js';
-import { isTextual } from './diff.js';
+import { isTextual } from './lines.js';
+
+export { diffLines, type LineChange } from './lines.js';
 
 export type MergeOutcome = 'unchanged' | 'ours' | 'theirs' | 'merged' | 'conflict' | 'deleted';
 

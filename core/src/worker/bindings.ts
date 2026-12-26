@@ -14,6 +14,7 @@ export interface BindingBase {
 export type Binding =
 	| (BindingBase & { type: 'ai' })
 	| (BindingBase & { type: 'analytics_engine'; dataset: string })
+	| (BindingBase & { type: 'artifacts'; namespace: string })
 	| (BindingBase & { type: 'assets' })
 	| (BindingBase & { type: 'browser_rendering' })
 	| (BindingBase & { type: 'd1'; id: string })
@@ -77,6 +78,7 @@ export function isOpaque(binding: Binding): boolean {
 
 const REQUIRED: Partial<Record<BindingType, readonly string[]>> = {
 	analytics_engine: ['dataset'],
+	artifacts: ['namespace'],
 	d1: ['id'],
 	data_blob: ['part'],
 	dispatch_namespace: ['namespace'],

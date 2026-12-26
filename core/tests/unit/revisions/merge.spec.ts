@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { merge, mergeText } from '../../../src/revisions/merge.js';
+import { diffLines, merge, mergeText } from '../../../src/revisions/merge.js';
 import { fromFiles, toUtf8 } from '../../../src/source.js';
 
 const text = (set: ReturnType<typeof fromFiles>, path: string): string =>
@@ -93,5 +93,11 @@ describe('merge', () => {
 		const result = merge(base, ours, theirs);
 		expect(result.conflicts.map((c) => c.path)).toEqual(['new.js']);
 		expect(result.conflicts[0]?.reason).toMatch(/no base/);
+	});
+});
+
+describe('the ./merge subpath', () => {
+	it('carries the line diff, so a caller takes both from one place', () => {
+		expect(diffLines('a', 'a\nb').map((c) => c.kind)).toEqual(['context', 'add']);
 	});
 });

@@ -24,6 +24,15 @@ describe('assertBinding', () => {
 		);
 	});
 
+	it('takes an Artifacts binding by its namespace', () => {
+		expect(() => assertBinding({ type: 'artifacts', name: 'ARTIFACTS' } as Binding)).toThrow(
+			/needs namespace/
+		);
+		expect(() =>
+			assertBinding({ type: 'artifacts', name: 'ARTIFACTS', namespace: 'sites' })
+		).not.toThrow();
+	});
+
 	it('refuses a nameless binding', () => {
 		expect(() => assertBinding({ type: 'ai', name: '' } as Binding)).toThrow(UsageError);
 	});
