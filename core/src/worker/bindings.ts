@@ -46,6 +46,9 @@ export type Binding =
 	| (BindingBase & { type: 'text_blob'; part: string })
 	| (BindingBase & { type: 'vectorize'; index_name: string })
 	| (BindingBase & { type: 'version_metadata' })
+	| (BindingBase & { type: 'vpc_network'; tunnel_id: string } & { network_id?: never })
+	| (BindingBase & { type: 'vpc_network'; network_id: string } & { tunnel_id?: never })
+	| (BindingBase & { type: 'vpc_service'; service_id: string })
 	| (BindingBase & { type: 'wasm_module'; part: string })
 	| (BindingBase & {
 			type: 'workflow';
@@ -97,6 +100,7 @@ const REQUIRED: Partial<Record<BindingType, readonly string[]>> = {
 	service: ['service'],
 	text_blob: ['part'],
 	vectorize: ['index_name'],
+	vpc_service: ['service_id'],
 	wasm_module: ['part'],
 	workflow: ['workflow_name', 'class_name']
 };
@@ -109,6 +113,15 @@ export function assertBinding(binding: Binding): void {
 	for (const field of REQUIRED[binding.type] ?? []) {
 		if ((binding as unknown as Record<string, unknown>)[field] === undefined) {
 			throw new UsageError(`the ${binding.type} binding ${binding.name} needs ${field}`);
+		}
+	}
+	if (binding.type === 'vpc_network') {
+		const hasTunnel = binding.tunnel_id !== undefined;
+		const hasNetwork = binding.network_id !== undefined;
+		if (hasTunnel === hasNetwork) {
+			throw new UsageError(
+				`the vpc_network binding ${binding.name} needs exactly one of tunnel_id or network_id`
+			);
 		}
 	}
 }

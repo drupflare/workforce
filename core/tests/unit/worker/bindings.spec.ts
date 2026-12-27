@@ -49,6 +49,40 @@ describe('assertBinding', () => {
 	});
 });
 
+describe('assertBinding for VPC bindings', () => {
+	it('accepts a vpc_service with a service_id and a vpc_network with either id', () => {
+		expect(() =>
+			assertBinding({ type: 'vpc_service', name: 'DB', service_id: 'svc' })
+		).not.toThrow();
+		expect(() =>
+			assertBinding({ type: 'vpc_network', name: 'NET', tunnel_id: 'tid' })
+		).not.toThrow();
+		expect(() =>
+			assertBinding({ type: 'vpc_network', name: 'NET', network_id: 'vn' })
+		).not.toThrow();
+	});
+
+	it('refuses a vpc_service without a service_id', () => {
+		expect(() => assertBinding({ type: 'vpc_service', name: 'DB' } as Binding)).toThrow(
+			/needs service_id/
+		);
+	});
+
+	it('refuses a vpc_network with both ids or neither', () => {
+		expect(() =>
+			assertBinding({
+				type: 'vpc_network',
+				name: 'NET',
+				tunnel_id: 't',
+				network_id: 'n'
+			} as unknown as Binding)
+		).toThrow(/exactly one of tunnel_id or network_id/);
+		expect(() => assertBinding({ type: 'vpc_network', name: 'NET' } as Binding)).toThrow(
+			/exactly one of tunnel_id or network_id/
+		);
+	});
+});
+
 describe('assertBindings', () => {
 	it('refuses two bindings sharing a name, which the API resolves unpredictably', () => {
 		expect(() => assertBindings([kv('SAME'), kv('SAME', 'other')])).toThrow(/both named SAME/);
