@@ -307,7 +307,13 @@ export class DispatchNamespaces {
 		};
 	}
 
+	/** Reads the list back, because the API answers success while a Worker still binds the namespace. */
 	async delete(name: string): Promise<void> {
 		await this.http.send(`${this.base}/${name}`, { method: 'DELETE' });
+		if ((await this.list()).some((n) => n.name === name)) {
+			throw new UsageError(
+				`namespace ${name} is still present after delete; a Worker bound to it keeps it, so delete the bound Workers first`
+			);
+		}
 	}
 }

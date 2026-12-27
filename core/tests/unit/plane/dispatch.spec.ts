@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Budget } from '../../../src/client/budget.js';
 import { CapabilityError, UsageError } from '../../../src/client/errors.js';
+import { HttpClient } from '../../../src/client/fetch.js';
 import { workforce } from '../../../src/index.js';
-import { dispatch, MAX_DISPATCH_TAGS } from '../../../src/plane/dispatch.js';
+import { dispatch, DispatchNamespaces, MAX_DISPATCH_TAGS } from '../../../src/plane/dispatch.js';
 import { requireCapability } from '../../../src/plane/plane.js';
 import { envelope, stubFetch, type StubReply } from '../../helpers/fetch.js';
 
@@ -104,5 +105,30 @@ describe('DispatchPlane operations', () => {
 		const { plane: p } = plane([{ body: envelope(null) }]);
 		const eight = Array.from({ length: 8 }, (_, i) => `wf:k${i}=v`);
 		await expect(p.setTags('acme', eight)).resolves.toEqual(eight);
+	});
+});
+
+describe('DispatchNamespaces.delete', () => {
+	function namespaces(replies: StubReply[]) {
+		const { fetch, calls } = stubFetch(replies);
+		const http = new HttpClient(() => ({ authorization: 'Bearer tok' }), {
+			fetch,
+			budget: new Budget()
+		});
+		return { ns: new DispatchNamespaces(http, 'acct'), calls };
+	}
+
+	it('resolves when the namespace is absent on read-back', async () => {
+		const { ns, calls } = namespaces([{ body: envelope(null) }, { body: envelope([]) }]);
+		await expect(ns.delete('tenants')).resolves.toBeUndefined();
+		expect(calls.map((c) => c.method)).toEqual(['DELETE', 'GET']);
+	});
+
+	it('refuses when the API answers success and the namespace is still listed', async () => {
+		const { ns } = namespaces([
+			{ body: envelope(null) },
+			{ body: envelope([{ namespace_name: 'tenants', script_count: 0 }]) }
+		]);
+		await expect(ns.delete('tenants')).rejects.toThrow(/still present.*bound/);
 	});
 });
